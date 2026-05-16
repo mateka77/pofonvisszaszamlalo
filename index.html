@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Pofonvisszaszámláló</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0d0d0d;
+      font-family: Impact, 'Arial Black', Arial, sans-serif;
+      overflow: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,60,0,0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,60,0,0.07) 1px, transparent 1px);
+      background-size: 50px 50px;
+      animation: gridMove 8s linear infinite;
+      z-index: 0;
+    }
+
+    @keyframes gridMove {
+      from { background-position: 0 0; }
+      to   { background-position: 50px 50px; }
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 40%, #0d0d0d 100%);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 1.5rem 1rem;
+      width: 100%;
+      max-width: 600px;
+    }
+
+    .title {
+      font-size: clamp(2rem, 9vw, 5rem);
+      color: #ff3c00;
+      text-shadow:
+        2px 2px 0 #7a1a00,
+        4px 4px 0 #3a0a00,
+        0 0 30px rgba(255,60,0,0.6);
+      letter-spacing: 1px;
+      line-height: 1.1;
+      margin-bottom: 0.4rem;
+      animation: titlePulse 2s ease-in-out infinite;
+    }
+
+    @keyframes titlePulse {
+      0%, 100% { text-shadow: 2px 2px 0 #7a1a00, 4px 4px 0 #3a0a00, 0 0 30px rgba(255,60,0,0.6); }
+      50%       { text-shadow: 2px 2px 0 #7a1a00, 4px 4px 0 #3a0a00, 0 0 60px rgba(255,60,0,0.9), 0 0 100px rgba(255,60,0,0.4); }
+    }
+
+    .subtitle {
+      font-size: clamp(0.85rem, 3.5vw, 1.4rem);
+      color: #ff7a50;
+      margin-bottom: 2rem;
+      opacity: 0.85;
+      font-family: Georgia, serif;
+      font-style: italic;
+      letter-spacing: 1px;
+    }
+
+    .countdown {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: clamp(6px, 2vw, 16px);
+      width: 100%;
+    }
+
+    .unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .box {
+      background: #1a1a1a;
+      border: 2px solid #ff3c00;
+      border-radius: 8px;
+      width: 100%;
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(2rem, 10vw, 5rem);
+      color: #ffffff;
+      position: relative;
+      box-shadow: 0 0 16px rgba(255,60,0,0.2), inset 0 0 20px rgba(255,60,0,0.05);
+    }
+
+    .box::before {
+      content: '';
+      position: absolute;
+      left: 0; right: 0;
+      top: 50%;
+      height: 2px;
+      background: rgba(255,60,0,0.25);
+    }
+
+    .box.flip {
+      animation: flip 0.25s ease;
+    }
+
+    @keyframes flip {
+      0%   { transform: scaleY(1); }
+      50%  { transform: scaleY(0.88); }
+      100% { transform: scaleY(1); }
+    }
+
+    .label {
+      font-size: clamp(0.55rem, 2.2vw, 0.9rem);
+      color: #ff3c00;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .emoji {
+      font-size: clamp(2.5rem, 10vw, 4rem);
+      margin-top: 2rem;
+      animation: swing 1.5s ease-in-out infinite;
+      display: block;
+    }
+
+    @keyframes swing {
+      0%, 100% { transform: rotate(-12deg); }
+      50%       { transform: rotate(12deg); }
+    }
+
+    .done-msg {
+      display: none;
+      font-size: clamp(2.5rem, 10vw, 6rem);
+      color: #ff3c00;
+      text-shadow: 3px 3px 0 #7a1a00, 0 0 50px rgba(255,60,0,0.8);
+      animation: doneShake 0.35s infinite;
+      line-height: 1.2;
+    }
+
+    @keyframes doneShake {
+      0%, 100% { transform: translateX(0); }
+      25%       { transform: translateX(-7px) rotate(-1.5deg); }
+      75%       { transform: translateX(7px) rotate(1.5deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="title">Pofonvisszaszámláló</div>
+    <div class="subtitle">(tasakos olaj határidő)</div>
+
+    <div class="countdown" id="countdown">
+      <div class="unit">
+        <div class="box" id="days">00</div>
+        <div class="label">Nap</div>
+      </div>
+      <div class="unit">
+        <div class="box" id="hours">00</div>
+        <div class="label">Óra</div>
+      </div>
+      <div class="unit">
+        <div class="box" id="minutes">00</div>
+        <div class="label">Perc</div>
+      </div>
+      <div class="unit">
+        <div class="box" id="seconds">00</div>
+        <div class="label">Másodperc</div>
+      </div>
+    </div>
+
+    <span class="emoji" id="emoji">🫒</span>
+    <div class="done-msg" id="done">MOST KAPTAD! 👋</div>
+  </div>
+
+  <script>
+    var target = new Date('2026-05-31T23:59:00');
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function flipBox(el, newVal) {
+      if (el.textContent !== newVal) {
+        el.classList.remove('flip');
+        void el.offsetWidth;
+        el.classList.add('flip');
+        el.textContent = newVal;
+      }
+    }
+
+    function tick() {
+      var now  = new Date();
+      var diff = target - now;
+
+      if (diff <= 0) {
+        document.getElementById('countdown').style.display = 'none';
+        document.getElementById('emoji').style.display = 'none';
+        document.getElementById('done').style.display = 'block';
+        return;
+      }
+
+      var days    = Math.floor(diff / 86400000);
+      var hours   = Math.floor((diff % 86400000) / 3600000);
+      var minutes = Math.floor((diff % 3600000)  / 60000);
+      var seconds = Math.floor((diff % 60000)    / 1000);
+
+      flipBox(document.getElementById('days'),    pad(days));
+      flipBox(document.getElementById('hours'),   pad(hours));
+      flipBox(document.getElementById('minutes'), pad(minutes));
+      flipBox(document.getElementById('seconds'), pad(seconds));
+    }
+
+    tick();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>
